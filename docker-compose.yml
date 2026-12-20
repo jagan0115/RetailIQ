@@ -1,0 +1,94 @@
+name: retailiq
+
+x-api: &api
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  init: true
+  read_only: true
+  tmpfs:
+    - /tmp
+  security_opt:
+    - no-new-privileges:true
+  volumes:
+    - models:/srv/models
+    - data:/srv/data
+
+x-runtime: &runtime
+  DATABASE_URL: postgresql+psycopg://retailiq@db:5432/retailiq
+  PGPASSWORD: ${POSTGRES_PASSWORD:?Run python scripts/configure.py first}
+  JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: retailiq
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./database/compose-init.sql:/docker-entrypoint-initdb.d/10-app.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U retailiq -d retailiq"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  bootstrap:
+    <<: *api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      <<: *runtime
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?Set ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD}
+      ANALYST_EMAIL: ${ANALYST_EMAIL:?Set ANALYST_EMAIL}
+      ANALYST_PASSWORD: ${ANALYST_PASSWORD:?Set ANALYST_PASSWORD}
+      SEED_SOURCE: ${SEED_SOURCE:-demo}
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        python -m alembic -c backend/alembic.ini upgrade head
+        python -m app.seed --source "$$SEED_SOURCE"
+
+  backend:
+    <<: *api
+    restart: unless-stopped
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+    environment: *runtime
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/health', timeout=5).close()"]
+      interval: 10s
+      timeout: 7s
+      retries: 12
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres:
+  data:
+  models:

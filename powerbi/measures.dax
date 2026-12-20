@@ -1,0 +1,74 @@
+// Add each definition separately with New measure. Apply formats per README.
+
+Gross sales = SUM('Markets'[revenue])
+
+Net sales = SUM('Markets'[net_revenue])
+
+Paid orders = SUM('Markets'[orders])
+
+Units sold = SUM('Markets'[units])
+
+Average order value = DIVIDE([Gross sales], [Paid orders])
+
+Estimated gross profit (simulated costs) = SUM('Markets'[estimated_profit])
+
+Invoice events = [Paid orders] + SUM('Markets'[returns]) + SUM('Markets'[cancellations])
+
+Cancellation rate = DIVIDE(SUM('Markets'[cancellations]), [Invoice events])
+
+Return rate = DIVIDE(SUM('Markets'[returns]), [Invoice events])
+
+Sales prior window =
+VAR FirstDay = MIN('Daily'[date])
+VAR LastDay = MAX('Daily'[date])
+VAR WindowDays = DATEDIFF(FirstDay, LastDay, DAY) + 1
+VAR FirstKnown = CALCULATE(MIN('Daily'[date]), REMOVEFILTERS('Daily'))
+RETURN
+    IF(
+        FirstDay - WindowDays >= FirstKnown && COUNTROWS('Daily') = WindowDays,
+        CALCULATE(
+            [Gross sales],
+            FILTER(ALL('Daily'), 'Daily'[date] >= FirstDay - WindowDays && 'Daily'[date] < FirstDay)
+        )
+    )
+
+Sales growth = DIVIDE([Gross sales] - [Sales prior window], [Sales prior window])
+
+Identified buyers = COUNTROWS('Customers')
+
+Repeat buyers = CALCULATE([Identified buyers], KEEPFILTERS('Customers'[frequency] > 1))
+
+Repeat buyer rate = DIVIDE([Repeat buyers], [Identified buyers])
+
+Buyer spend = SUM('Customers'[monetary])
+
+Mean spend = DIVIDE([Buyer spend], [Identified buyers])
+
+Median recency (days) = MEDIAN('Customers'[recency])
+
+Retention =
+    IF(
+        HASONEVALUE('Cohorts'[age_months]),
+        DIVIDE(SUM('Cohorts'[active_customers]), SUM('Cohorts'[cohort_size]))
+    )
+
+Products at reorder point =
+    CALCULATE(COUNTROWS('Inventory'), KEEPFILTERS('Inventory'[status] = "Reorder"))
+
+Recommended units = SUM('Inventory'[recommended])
+
+Purchase estimate (simulated) =
+    SUMX('Inventory', 'Inventory'[recommended] * 'Inventory'[unit_cost])
+
+Inventory value (simulated) = SUMX('Inventory', 'Inventory'[on_hand] * 'Inventory'[unit_cost])
+
+Stockout probability = DIVIDE(SELECTEDVALUE('Inventory'[risk]), 100)
+
+Store forecast units = SUM('StoreForecast'[units])
+
+Trained SKU forecast units = SUM('Forecast'[units])
+
+Source caption =
+    SELECTEDVALUE('Dataset'[source]) & "   |   " &
+    FORMAT(MIN('Dataset'[start_date]), "dd MMM yyyy") & " to " &
+    FORMAT(MAX('Dataset'[end_date]), "dd MMM yyyy") & "   |   Stock and costs simulated"
