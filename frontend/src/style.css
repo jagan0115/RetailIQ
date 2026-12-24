@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './decisions.css';
 
 :root {
   font-family: 'Inter Variable', Inter, system-ui, sans-serif;

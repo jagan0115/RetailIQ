@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { BusinessInsights } from './DecisionSupport'
 import {
   Area,
   AreaChart,
@@ -487,6 +488,7 @@ export function Overview({
       ) : (
         <>
           <Kpis data={data} />
+          <BusinessInsights data={data} />
           {detail && (
             <>
               <Stats

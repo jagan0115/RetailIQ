@@ -5,15 +5,23 @@ The local build was exercised on Windows with Python 3.13.7, Node.js 24.19.0 and
 | Check | Observed outcome |
 | --- | --- |
 | Python dependencies | `pip check` found no broken requirements. |
-| Backend | 26 Pytest cases passed. One third-party Starlette warning concerned the deprecated AnyIO BlockingPortal import. |
-| React | Six Vitest tests passed for filters, search, pagination, status messages, token expiration and evidence display. |
+| Backend | 36 Pytest cases passed. One third-party Starlette warning concerned the deprecated AnyIO BlockingPortal import. |
+| React | Ten Vitest tests passed, including percentage points, local and horizon effects, rule explanations and price scenarios. |
 | Production bundle | TypeScript checking and the Vite production build passed. |
 | Browser | Both Playwright workflows passed in Chrome using UCI. Both passed again using the simulated demo. |
 | Local setup | Windows PowerShell 5.1 installed from local package caches into an isolated copy, seeded the demo, and launched FastAPI and Vite. Health, login and a seven-day forecast worked through the development setup. A repeat seed without the replacement flag preserved the snapshot. |
-| SQLite | The active UCI database passed the integrity check and had zero foreign-key violations. Alembic was at revision 0002 and detected no pending changes. Both local account roles successfully signed in. The API returned 20 documented paths. |
-| PostgreSQL | A temporary PostgreSQL 19.0 instance on Windows passed migrations up and down, schema comparison, demo training, seven SQL examples, authentication, 13 authenticated or public GET checks, and a 90-day inventory simulation. The server was stopped. |
+| SQLite | The active UCI database passed the integrity check and had zero foreign-key violations. Alembic was at revision 0002 and detected no pending changes. The API returned 21 documented paths. |
+| PostgreSQL | A temporary PostgreSQL 19.0 instance on Windows passed migrations up and down, schema comparison, demo training, seven SQL examples, authentication, core GET checks, four insight metrics, pricing and lead-time scenarios and explanations for all four trained series. The server was stopped. |
 | Report formats | All 15 combinations of five reports and three formats were requested in API tests. CSV and XLSX checks included headers, counts and formula safety. PDF checks covered response headers and file structure. |
 | Power BI inputs | Nine regenerated extracts reconciled. Seven analytical queries ran on SQLite and PostgreSQL. The optional 531,205-row line export passed dimension key checks. |
+
+## Decision support verification
+
+The first workflow expands and closes business insights, changes filters and checks the last day of a 90-day forecast. It expands all 13 features and switches between one day and horizon-wide effects. The UCI run also selects XGBoost for SKU 22423 and the naive rule for 47566. Both datasets exercise a 10% price increase, a 32% demand change, elasticity of 1 and five extra days of lead time, check the resulting 1.2 demand multiplier, and reset the form. The tests check mobile width at 390 pixels. The second workflow verifies the missing-history message on a short upload.
+
+A read-only check on the local UCI snapshot reproduced four 90-day prediction paths. Across all 270 tree-model days the maximum difference between SHAP sums and stored predictions was 0.00006038 units. The other 90 days used the naive rule. The forest test independently enumerates all possible feature orderings for small trees. Separate cases check all three baseline rules and HTTP 409 on mismatched predictions.
+
+The local launcher passed `--check` for the API, database connection, HTML and compiled JS and CSS. The Chrome tests used isolated automated browser sessions. Opening a personal interactive Chrome window from the restricted command environment remains unverified.
 
 ## Exact commands
 
@@ -24,6 +32,7 @@ $env:PYTHONPATH = "backend"
 .\.venv\Scripts\python.exe -m alembic -c backend/alembic.ini check
 .\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe powerbi/check.py
+& '.\Start RetailIQ.cmd' --check
 npm.cmd --prefix frontend test
 npm.cmd --prefix frontend run smoke
 ```

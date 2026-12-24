@@ -178,6 +178,10 @@ git diff -- tests/test_intelligence.py
 
 Read the Dockerfiles alongside [Compose](../docker-compose.yml). Trace the path from browser to web container to API and database. Compare it with the two local terminals. Understand why database data and model files must survive replacing application containers. A local container demonstration is different from operating a public service with monitoring, backups, access controls and tested recovery.
 
+## Practice explaining the new decision tools
+
+Follow the [decision support walkthrough](DECISION_SUPPORT.md) and reproduce the three examples. Check that the two revenue effects sum to the change in revenue. Change only the price with sensitivity set to zero, then set sensitivity to one and compare the number of units sold. Finally, compare the feature rankings for one forecast day with the rankings across 90 days. Be ready to explain why a high SHAP value does not prove a causal relationship.
+
 ## A three-minute project demonstration
 
 - **First 30 seconds.** State the decision, data source and dates. Show which fields are simulated.

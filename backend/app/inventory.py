@@ -63,7 +63,7 @@ def recommendation(inputs, demand, sigma):
 def simulate(plan, demand, end_date):
     """Compare one immediate order to no purchase. Unfilled orders are lost."""
     stock = baseline = plan["on_hand"]
-    lost = lost_baseline = 0
+    lost = lost_baseline = stock_days = 0
     timeline = []
     for offset, units in enumerate(demand, start=1):
         # The receipt arrives after lead_time complete days of exposure.
@@ -73,13 +73,59 @@ def simulate(plan, demand, end_date):
         lost += shortage
         lost_baseline += max(units - baseline, 0)
         stock, baseline = max(stock - units, 0), max(baseline - units, 0)
+        stock_days += stock
         timeline.append({
             "date": (end_date + timedelta(days=offset)).isoformat(),
             "units": round(stock, 2), "without_order": round(baseline, 2),
             "lost": round(shortage, 2),
         })
     return {**plan, "simulation": timeline, "lost_units": round(lost, 2),
+            "fulfilled": max(0.0, sum(demand) - lost), "stock_days": stock_days,
             "lost_without_order": round(lost_baseline, 2)}
+
+
+def project(inputs, demand, sigma, end_date, price):
+    """One 90-day plan and realized revenue limited by units actually available."""
+    policy = {**inputs, **recommendation(inputs, demand, sigma)}
+    result = simulate(policy, demand, end_date)
+    requested = sum(demand)
+    # Use the full precision shortage before daily display rounding.
+    sold = result["fulfilled"]
+    holding = result["stock_days"] * inputs["holding_cost"] / 365
+    ordering = inputs["order_cost"] if policy["recommended"] else 0
+    revenue = sold * price if price is not None else None
+    margin = revenue - sold * inputs["unit_cost"] if revenue is not None else None
+    financials = {
+        "price": price, "requested": round(requested, 2), "sold": round(sold, 2),
+        "lost": result["lost_units"], "order": policy["recommended"], "risk": policy["risk"],
+        "lead_days": inputs["lead_time"],
+        "revenue": round(revenue, 2) if revenue is not None else None,
+        "gross_profit": round(margin, 2) if margin is not None else None,
+        "holding": round(holding, 2), "ordering": round(ordering, 2),
+        "contribution": round(margin - holding - ordering, 2) if margin is not None else None,
+    }
+    return result, financials
+
+
+def compare_plans(inputs, demand, sigma, end_date, price, overrides):
+    """Compare the stored plan to independent user inputs without writing stock."""
+    changes = dict(overrides or {})
+    price_ratio = 1 + changes.pop("price_change_pct", 0) / 100
+    multiplier = (1 + changes.pop("demand_change_pct", 0) / 100)
+    elasticity = changes.pop("price_elasticity", 0)
+    if price is not None:
+        multiplier *= price_ratio ** (-elasticity)
+    delay = changes.pop("supplier_delay_days", 0)
+    adjusted = {**inputs, **changes}
+    adjusted["lead_time"] += delay
+    if adjusted["lead_time"] > MAX_HORIZON:
+        raise ValueError("Lead time plus delay must be 90 days or less.")
+    base, before = project(inputs, demand, sigma, end_date, price)
+    revised, after = project(adjusted, [v * multiplier for v in demand], sigma * multiplier,
+                             end_date, price * price_ratio if price is not None else None)
+    for day, original in zip(revised["simulation"], base["simulation"]):
+        day["original"] = original["units"]
+    return {**revised, "baseline": before, "scenario": after, "demand_factor": multiplier}
 
 
 def inventory_report(db: Session, product_id=None, overrides=None):
@@ -131,10 +177,18 @@ def inventory_report(db: Session, product_id=None, overrides=None):
             "holding_cost": inv.holding_cost, "order_cost": inv.order_cost,
             "service_level": inv.service_level, "unit_cost": inv.unit_cost,
             "model": models.get(sku, f"{window}d trailing mean (baseline)"),
-            "origin": inv.origin, **(overrides or {}),
+            "origin": inv.origin,
         }
-        result = {**inputs, **recommendation(inputs, demand, pstdev(history))}
         if product_id:
-            result = simulate(result, demand, dataset.end_date)
+            price = db.scalar(
+                select(func.sum(TransactionItem.amount) / func.sum(TransactionItem.quantity))
+                .select_from(TransactionItem)
+                .join(Transaction, TransactionItem.transaction_id == Transaction.id)
+                .where(Transaction.kind == "sale", Transaction.dataset_id == dataset.id,
+                       TransactionItem.product_id == sku))
+            result = compare_plans(inputs, demand, pstdev(history), dataset.end_date,
+                                   price, overrides)
+        else:
+            result = {**inputs, **recommendation(inputs, demand, pstdev(history))}
         report.append(result)
     return sorted(report, key=lambda r: (-r["risk"], -r["recommended"], r["product_id"]))

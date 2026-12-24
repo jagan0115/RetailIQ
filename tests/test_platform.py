@@ -97,6 +97,9 @@ def test_import_refresh_and_sales_filters(client, extension):
     current = client.get("/api/sales", params=period).json()
     assert current["comparable"] and current["growth"] == pytest.approx(0.5)
     assert current["previous"]["revenue"] == 40
+    retention = next(row for row in current["insights"] if row["metric"]=="retention")
+    assert retention["after"] == 1 and retention["before"] is None
+    assert retention["change"] is None and not retention["highlight"]
     assert [r["previous"] for r in current["trend"]] == [40, 0]
     kpi = current["metrics"]
     assert (kpi["orders"], kpi["units"], kpi["customers"]) == (4, 9, 2)

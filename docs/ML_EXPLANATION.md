@@ -66,6 +66,10 @@ The daily error band extends by the empirical 80th percentile of absolute valida
 
 A two-sample Kolmogorov–Smirnov diagnostic compares the last 28 days against the preceding 28. A p-value below 0.05 flags a distribution shift for review. Ties, time dependence, seasonality and repeated testing can distort this diagnostic. Review the series before deciding whether to retrain. Drift is recomputed on training, so new transactions must enter through a data refresh.
 
+## Explaining forecast drivers
+
+The selected tree model exposes signed SHAP values per day and mean absolute values across the requested horizon. The baseline families display their own recursive rules. The [decision support guide](DECISION_SUPPORT.md) covers the algorithm, validation safeguards, and price and supplier scenarios.
+
 ## Inventory assumptions and formulas
 
 [inventory.py](../backend/app/inventory.py) uses the latest 90-day path for each trained SKU. Every other SKU gets a constant trailing-mean baseline over the last 28 calendar days or all available days when shorter. The source label on each row distinguishes the two. Never allocate the aggregate path to a SKU or sum the aggregate and SKU rows in an export.

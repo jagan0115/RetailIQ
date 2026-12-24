@@ -68,13 +68,20 @@ def fit_model(name, params, x, y):
     return model.fit(x, y)
 
 
-def predict_path(model, params, history, dates):
+def training_matrix(y, index):
+    return np.asarray([features(y[:i], index[i]) for i in range(28, len(y))], dtype=np.float32)
+
+
+def predict_path(model, params, history, dates, feature_rows=None):
     """Recursive fixed-origin forecast. Never append actual future observations."""
     past = list(history)
     out = []
     for when in dates:
         if model is not None:
-            y = model.predict(np.asarray([features(past, when)], dtype=np.float32))[0]
+            row = np.asarray(features(past, when), dtype=np.float32)
+            if feature_rows is not None:
+                feature_rows.append(row)
+            y = model.predict(row[None, :])[0]
         elif "window" in params:
             y = np.mean(past[-params["window"]:])
         else:
@@ -107,7 +114,7 @@ def experiment(series: pd.Series):
     test_start = len(y) - block
     origins = [test_start - 2 * block, test_start - block]
     # Each row uses only its past. The model fits prefixes, never future rows.
-    x = np.asarray([features(y[:i], index[i]) for i in range(28, len(y))], dtype=np.float32)
+    x = training_matrix(y, index)
 
     def predict(name, params, split):
         model = fit_model(name, params, x[:split - 28], y[28:split])

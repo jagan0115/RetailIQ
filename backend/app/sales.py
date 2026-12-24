@@ -9,6 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .auth import current_user
+from .business import Insight, business_insights
 from .db import get_db
 from .models import Dataset, Inventory, Product, Transaction as T, TransactionItem as I
 
@@ -58,6 +59,7 @@ class Metrics(BaseModel):
 
 
 class Sales(BaseModel):
+    insights: list[Insight]
     start: date
     end: date
     prior_start: date
@@ -185,7 +187,16 @@ def sales(f: Filters = Depends(), db: Session = Depends(get_db)) -> Sales:
                 for r in db.execute(top)]
     dates = sorted({bucket(start + timedelta(days=i), f.interval) for i in range(length.days)})
     comparable = prior >= ds.start_date
-    return Sales(start=start, end=end, prior_start=prior, prior_end=start - timedelta(days=1),
+    earlier = None
+    if prior - length >= ds.start_date and previous.buyers:
+        cohort = (select(T.customer_id).distinct()
+                  .where(T.kind == "sale", T.customer_id.is_not(None), T.dataset_id == ds.id,
+                         *criteria(f, prior - length, prior - timedelta(days=1))))
+        if f.product_id:
+            cohort = cohort.join(I, I.transaction_id == T.id)
+        earlier = set(db.scalars(cohort))
+    return Sales(insights=business_insights(current, previous, comparable, earlier),
+                 start=start, end=end, prior_start=prior, prior_end=start - timedelta(days=1),
                  comparable=comparable, metrics=current.metrics(), previous=previous.metrics(),
                  growth=current.revenue / previous.revenue - 1 if comparable and previous.revenue else None,
                  trend=[dict(date=max(d, start), **trend[d].metrics().model_dump(),

@@ -237,3 +237,19 @@ Move import and training jobs to a durable queue with database-backed coordinati
 **56. How would you demonstrate business impact honestly?**
 
 Backtest a specific historical forecast, then run a controlled replenishment or bundle trial with real cost and stock data. Compare stockouts, inventory cost or incremental margin against a baseline policy. A simulated recommendation alone cannot demonstrate realized savings.
+
+**57. How can revenue grow while average order value falls?**
+
+Order count can increase enough to outweigh a smaller basket. RetailIQ multiplies the change in order count by the average basket value across the periods, then assigns the remaining revenue change to basket value.
+
+**58. Why distinguish repeat buying from retention?**
+
+A customer can order twice this month but be entirely new. Repeat buying asks who ordered multiple times within a period. Retention asks which customers from the previous period purchased again.
+
+**59. What does a positive SHAP contribution of 20 mean?**
+
+A feature contributes 20 units above the model's expected prediction when averaged over feature coalitions. Changing that feature in the real world may have a different effect. Correlation and the choice of background distribution affect the attribution.
+
+**60. Why can a higher simulated price increase profit even when demand falls?**
+
+A higher price increases the margin per sold unit. If stock already limits sales, some of the lost demand would have been unfilled anyway. Check the assumed elasticity and compare fulfilled units, shortages and costs separately.

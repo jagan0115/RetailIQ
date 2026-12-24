@@ -1,0 +1,251 @@
+.insight-strip {
+  padding: 15px var(--pad);
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--light) 48%, var(--card)),
+    var(--card) 54%
+  );
+}
+.insight-top,
+.insight-top h2,
+.signals,
+.insight-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.insight-top {
+  flex-wrap: wrap;
+  gap: 10px 24px;
+}
+.insight-top h2 {
+  font-size: 14px;
+}
+.insight-top svg,
+.explain p b {
+  color: var(--accent);
+}
+.insight-top .link {
+  margin-left: auto;
+}
+.insight-top [aria-expanded='true'] svg,
+.explain [aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.signals {
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.signals b {
+  padding-left: 3px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.signals .rise {
+  color: var(--positive);
+}
+.signals .fall {
+  color: var(--negative);
+}
+.insight-lead {
+  margin-top: 7px;
+}
+.insight-lead b {
+  color: var(--text);
+}
+.insight-body,
+.explain,
+.what-if {
+  display: grid;
+  gap: 14px;
+}
+.insight-body {
+  margin-top: 12px;
+}
+.insight-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(225px, 100%), 1fr));
+  gap: 12px;
+}
+.insight-grid > div {
+  background: var(--card);
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+}
+.insight-grid strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 9px 0;
+}
+.insight-grid p {
+  font-size: 12px;
+}
+.insight-name {
+  justify-content: space-between;
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.explain,
+.what-if {
+  grid-template-columns: minmax(0, 1fr);
+}
+.explain .actions {
+  justify-content: space-between;
+}
+.explain .link {
+  justify-self: start;
+}
+.equation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  background: var(--soft);
+  padding: 14px 18px;
+  border-radius: 12px;
+}
+.equation span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.equation b {
+  color: var(--text);
+  display: block;
+  font-size: 19px;
+  letter-spacing: -0.45px;
+  margin-top: 4px;
+}
+.equation span:last-child b {
+  color: var(--accent);
+}
+.effects {
+  display: grid;
+  gap: 12px;
+  font-size: 13px;
+}
+.effects > div {
+  display: grid;
+  grid-template-columns: minmax(134px, 21%) minmax(35px, 1fr) minmax(80px, 13%);
+  align-items: center;
+  gap: 10px;
+}
+.effects b {
+  font-weight: 580;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.effects small {
+  font-size: 11px;
+  margin-top: 2px;
+}
+.effect-bar {
+  position: relative;
+  border-radius: 5px;
+  height: 12px;
+  background: var(--soft);
+}
+.effect-bar.diverging:after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  height: 20px;
+  top: -4px;
+  background: var(--muted);
+  width: 1px;
+}
+.effect-bar i {
+  position: absolute;
+  height: 100%;
+  border-radius: 4px;
+}
+.what-controls {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--soft);
+  padding: 14px;
+  margin-bottom: 16px;
+}
+.what-controls legend {
+  font-weight: 650;
+  padding: 0 6px;
+  color: var(--accent);
+}
+.what-controls small {
+  margin-top: 12px;
+}
+.what-if {
+  gap: 8px;
+}
+.what-if th,
+.what-if td {
+  font-size: 12px;
+  padding: 9px 6px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.what-if th:first-child,
+.what-if td:first-child {
+  text-align: left;
+}
+.what-if tbody tr:last-child {
+  font-weight: 650;
+  color: var(--accent);
+  background: var(--light);
+}
+.what-if small,
+.what-controls small,
+.explain small,
+.insight-body small {
+  line-height: 1.55;
+}
+dialog:has(.what-controls) {
+  width: min(680px, 94vw);
+}
+@media (max-width: 680px) {
+  .signals {
+    width: 100%;
+    order: 3;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+  }
+  .insight-top {
+    column-gap: 6px;
+  }
+  .insight-top h2 {
+    font-size: 13px;
+    gap: 5px;
+  }
+  .insight-top .link,
+  .insight-lead {
+    font-size: 12px;
+  }
+  .equation {
+    padding: 12px;
+    gap: 10px 14px;
+  }
+  .equation b {
+    font-size: 15px;
+  }
+  .effects > div {
+    grid-template-columns: 108px minmax(24px, 1fr) minmax(60px, auto);
+    font-size: 12px;
+    gap: 6px;
+  }
+  dialog:has(.what-controls) .modal-inner {
+    padding: 16px;
+  }
+  dialog:has(.what-controls) .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    align-items: end;
+  }
+  .what-if td,
+  .what-if th {
+    font-size: 11px;
+  }
+}

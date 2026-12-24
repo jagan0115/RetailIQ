@@ -20,7 +20,11 @@ Open the project root in VS Code. Use 64-bit Python 3.13 and Node.js 24 with npm
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup.ps1 -Source uci
 ```
 
-Use `-Source demo` for reproducible simulated transactions if the official download is unavailable. Package installation needs network access or a populated package cache. Setup creates a virtual environment, installs locked dependencies, generates private credentials, migrates the schema and seeds an empty database. It leaves existing data alone. If the workspace is already set up, go straight to the two launch commands.
+Use `-Source demo` for reproducible simulated transactions if the official download is unavailable. Package installation needs network access or a populated package cache. Setup creates a virtual environment, installs locked dependencies, generates private credentials, migrates the schema and seeds an empty database. It leaves existing data alone.
+
+**Run after setup** by double-clicking `Start RetailIQ.cmd` in File Explorer. The launcher builds the client if needed, starts one local server, checks the API and dashboard, then opens Chrome or your default browser. Keep the window open. Use the address printed there, normally http://127.0.0.1:8765/. If that port is busy, the launcher picks a free one. Press Ctrl+C in the launcher window to stop. To check startup without opening a browser, run `& '.\Start RetailIQ.cmd' --check` in PowerShell.
+
+**For development** use the two terminals below for live frontend changes. Rebuild with `npm run build --prefix frontend` to pick up edits in the one-window launcher.
 
 **Terminal 1** starts the backend.
 
@@ -57,6 +61,16 @@ docker compose up --build -d
 Use [the container frontend](http://127.0.0.1:8080). See [deployment and migrations](docs/DEPLOYMENT.md) for local PostgreSQL, credential handling and replacement commands.
 
 ## What you can do
+
+### Three questions to try
+
+1. **What changed?** Open **Business insights → Show details** in Overview or Sales analytics. Compare order count and basket size effects and see how often prior customers returned. [Filtered-period comparison](docs/screenshots/insights.png)
+2. **What if the supplier is late?** Open **Inventory → Simulate**. Change price, demand, price sensitivity and delivery delay. Compare 90-day revenue, contribution and units lost to stockouts against the original plan. [Scenario example](docs/screenshots/scenario.png)
+3. **Why did the model predict that?** In **Demand forecasting → Forecast drivers**, choose a date for signed SHAP effects or **Across horizon** for average magnitude. Baselines show their calculation. [Forecast drivers](docs/screenshots/drivers.png)
+
+See the [worked examples and assumptions](docs/DECISION_SUPPORT.md) for a walkthrough. All three tools work locally for analysts and admins.
+
+### Workspace guide
 
 | Workspace | Capabilities |
 | --- | --- |
@@ -157,11 +171,12 @@ Visit [Swagger UI](http://127.0.0.1:8000/api/docs) or [OpenAPI JSON](http://127.
 | Method and path | Behavior |
 | --- | --- |
 | GET /health, /auth/me, /catalog | Database ping, current role and active filter catalog. Health is public. |
-| GET /sales, /orders | Optional start, end, country, product_id and interval. Ledger supports q, page and size. |
+| GET /sales, /orders | Optional start, end, country, product_id and interval. Sales includes period insights. Ledger supports q, page and size. |
+| GET /forecast/explanation | Required run_id from the forecast response and optional horizon of 7, 30 or 90 days. Returns feature inputs and effects or a baseline rule. |
 | GET /forecast, /models | Use product_id or `__all__`, and horizon 7, 30 or 90. Review recent runs. |
 | POST /models/train | Admin retraining with product_id as a query parameter. |
 | GET /inventory | Search q, status, page and page_size. |
-| POST /inventory/simulate | Supply product_id and optional lead_time, on_hand, service_level, order_cost and holding_cost. Service level uses a fraction. |
+| POST /inventory/simulate | Supply product_id and optional lead_time, on_hand, service_level, order_cost, holding_cost, price_change_pct, demand_change_pct, price_elasticity and supplier_delay_days. Service level uses a fraction. |
 | GET /customers, /basket, /alerts | Paginated insight tables with q, page, size and endpoint-specific filters. |
 | POST /alerts/{id}/acknowledge, /assistant | Record a review or post JSON containing a question. |
 | GET /datasets | Latest 30 imports. |

@@ -1,5 +1,13 @@
 # RetailIQ build checklist
 
+## Decision support update
+
+- [x] Filter-aware revenue, unit sales, retention and repeat buyer explanations
+- [x] Read-only comparisons for prices, demand and supplier delays
+- [x] SHAP contributions for tree forecasts and direct baseline explanations
+- [x] Verify numerical accuracy, API, client, both database engines and browser flows
+- [x] Refresh [learning notes](docs/DECISION_SUPPORT.md), test evidence and local source archive
+
 - [x] Inspect Windows, initialize isolated Python environment and Git
 - [x] Plan architecture and interfaces
 - [x] Validate UCI and demo ingestion, implement migrations and provenance
@@ -14,7 +22,12 @@ The FastAPI service owns an active dataset in SQLite or PostgreSQL. Each import 
 
 ## Verification checkpoint
 
-The real UCI snapshot has 531,205 cleaned lines and four trained series. Both Chrome workflows passed with the compiled client on the UCI and simulated datasets. The 26 Pytest cases, six component tests, SQLite and temporary PostgreSQL runs, and seven BI queries passed. Windows launchers were exercised in a separate demo install. The working SQLite database and model artifacts remain local. Full details and rerun commands are in [the verification record](docs/VERIFICATION.md).
+The real UCI snapshot has 531,205 cleaned lines and four trained series. Both Chrome workflows passed with the compiled client on the UCI and simulated datasets. All 36 Pytest cases, ten component tests, SQLite and temporary PostgreSQL runs, and seven BI queries passed. Windows launchers were exercised in a separate demo install. The working SQLite database and model artifacts remain local. Full details and rerun commands are in [the verification record](docs/VERIFICATION.md).
+
+## Local Windows launcher
+
+- [x] Added `Start RetailIQ.cmd` and `scripts/launch.py` to serve the built dashboard and existing API on loopback. Tested `--check` with port 8765 available and with the port occupied. Both runs returned HTTP 200 for the API health check, HTML, JavaScript and CSS. Browser selection and fallback were tested using mocks.
+- [ ] Verify the sign-in page in the user's Windows session. The in-app browser timed out when contacting a server inside the isolated command session. Start the launcher from File Explorer and keep its window open.
 
 ## External checks
 

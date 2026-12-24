@@ -13,8 +13,17 @@ export type Dataset = {
   metadata_json: Record<string, number | string>
 }
 export type Product = { name: string; id: string }
-export type Catalog = { dataset: Dataset | null; countries: string[]; products: Product[] }
-export type Scope = { start: string; end: string; country: string; product_id: string }
+export type Catalog = {
+  dataset: Dataset | null
+  countries: string[]
+  products: Product[]
+}
+export type Scope = {
+  start: string
+  end: string
+  country: string
+  product_id: string
+}
 export type Metrics = {
   revenue: number
   orders: number
@@ -29,7 +38,16 @@ export type Metrics = {
   cancellations: number
   returns: number
 }
+export type BusinessInsight = {
+  metric: 'revenue' | 'units' | 'repeat' | 'retention'
+  before: number | null
+  after: number | null
+  change: number | null
+  highlight: boolean
+  explanation: string
+}
 export type Sales = {
+  insights: BusinessInsight[]
   start: string
   end: string
   prior_start: string
@@ -52,7 +70,12 @@ export type Order = {
   units: number
   revenue: number
 }
-export type Evaluation = { model: string; mae: number; rmse: number; wape: number | null }
+export type Evaluation = {
+  model: string
+  mae: number
+  rmse: number
+  wape: number | null
+}
 export type Run = Evaluation & {
   id: string
   product_id: string
@@ -63,6 +86,23 @@ export type Run = Evaluation & {
   artifact: string
 }
 export type Point = { date: string; units: number }
+export type Explanation = {
+  run_id: string
+  model: string
+  method: 'SHAP' | 'Rule'
+  rule: string | null
+  dates: string[]
+  predictions: number[]
+  base: number | null
+  adjustments: number[]
+  drivers: {
+    feature: string
+    label: string
+    inputs: number[]
+    effects: number[]
+    mean_absolute: number
+  }[]
+}
 export type Forecast = {
   name: string
   history: Point[]
@@ -70,7 +110,11 @@ export type Forecast = {
   total: number
   run: Run | null
   runs: Run[]
-  evaluations: (Evaluation & { selected: boolean; validation_mae: number; params: object })[]
+  evaluations: (Evaluation & {
+    selected: boolean
+    validation_mae: number
+    params: object
+  })[]
   training: boolean
 }
 export type Stock = {
@@ -94,8 +138,29 @@ export type Stock = {
   status: string
   recommended: number
 }
+export type Plan = {
+  price: number | null
+  requested: number
+  sold: number
+  lost: number
+  order: number
+  risk: number
+  lead_days: number
+  revenue: number | null
+  gross_profit: number | null
+  holding: number
+  ordering: number
+  contribution: number | null
+}
 export type Simulation = Stock & {
-  simulation: (Point & { without_order: number; lost: number })[]
+  baseline: Plan
+  scenario: Plan
+  demand_factor: number
+  simulation: (Point & {
+    without_order: number
+    lost: number
+    original: number
+  })[]
   lost_units: number
   lost_without_order: number
 }
@@ -115,7 +180,13 @@ export type Customers = Page<Customer> & {
   silhouette: number | null
   elbow_k: number | null
   elbow: { k: number; inertia: number; silhouette: number }[]
-  segments: { name: string; count: number; recency: number; frequency: number; monetary: number }[]
+  segments: {
+    name: string
+    count: number
+    recency: number
+    frequency: number
+    monetary: number
+  }[]
   cohorts: { month: string; size: number; rates: (number | null)[] }[]
 }
 export type Rule = {
@@ -136,7 +207,11 @@ export type Alert = {
   severity: string
   acknowledged: boolean
 }
-export type Alerts = Page<Alert> & { open: number; high: number; kinds: string[] }
+export type Alerts = Page<Alert> & {
+  open: number
+  high: number
+  kinds: string[]
+}
 export type Answer = {
   answer: string
   source: string
@@ -171,7 +246,11 @@ export async function request<T>(path: string, body?: unknown, download = false)
   return res.json()
 }
 export function useData<T>(path: string, enabled = true) {
-  return useQuery<T>({ queryKey: [path], queryFn: () => request<T>(path), enabled })
+  return useQuery<T>({
+    queryKey: [path],
+    queryFn: () => request<T>(path),
+    enabled,
+  })
 }
 export const money = (n: number, dec = 0) =>
   n.toLocaleString('en-GB', {
@@ -196,4 +275,8 @@ export const go = (page: string) => {
   window.location.hash = page
 }
 export const label = (ds: Dataset) =>
-  ({ uci: 'UCI Online Retail', demo: 'Simulated demo', upload: 'Uploaded data' })[ds.kind]
+  ({
+    uci: 'UCI Online Retail',
+    demo: 'Simulated demo',
+    upload: 'Uploaded data',
+  })[ds.kind]

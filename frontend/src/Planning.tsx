@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ForecastDrivers, ScenarioComparison } from './DecisionSupport'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { RefreshCw, SlidersHorizontal } from 'lucide-react'
 import {
@@ -10,6 +11,7 @@ import {
   Tooltip,
   ResponsiveContainer,
   CartesianGrid,
+  Legend,
   ReferenceLine,
 } from 'recharts'
 import {
@@ -50,7 +52,11 @@ function ForecastChart({ result }: { result: Forecast }) {
       observed: r.units,
       predicted: i === recent.length - 1 ? r.units : null,
     })),
-    ...result.forecast.map((r) => ({ date: r.date, predicted: r.units, band: [r.lower, r.upper] })),
+    ...result.forecast.map((r) => ({
+      date: r.date,
+      predicted: r.units,
+      band: [r.lower, r.upper],
+    })),
   ]
   return (
     <Card
@@ -210,6 +216,11 @@ export function Demand({ products, admin }: { products: Product[]; admin: boolea
             ]}
           />
           <ForecastChart result={data} />
+          <ForecastDrivers
+            key={current.id + horizon}
+            runId={current.id}
+            horizon={parseInt(horizon)}
+          />
           <Card
             title="Model comparison"
             sub="Lowest validation MAE wins. Test metrics are reported after selection. WAPE is undefined when all actuals are zero."
@@ -256,6 +267,12 @@ export function Demand({ products, admin }: { products: Product[]; admin: boolea
     </>
   )
 }
+const adjustments = [
+  ['price_change_pct', 'Price change (%)', -80, 200, 0.1],
+  ['demand_change_pct', 'Demand change (%)', -100, 300, 0.1],
+  ['price_elasticity', 'Price sensitivity', 0, 3, 0.01],
+  ['supplier_delay_days', 'Supplier delay (days)', 0, 89, 1],
+] as const
 const inputs = [
   ['on_hand', 'Opening stock (units)', 0, 2e9, 1],
   ['lead_time', 'Lead time (days)', 1, 90, 1],
@@ -267,7 +284,10 @@ function Scenario({ stock, close }: { stock: Stock; close: () => void }) {
   const [scenario, change] = useState<Record<string, number>>({})
   const run = useMutation({
     mutationFn: (values: Record<string, number>) =>
-      request<Simulation>('/inventory/simulate', { product_id: stock.product_id, ...values }),
+      request<Simulation>('/inventory/simulate', {
+        product_id: stock.product_id,
+        ...values,
+      }),
   })
   const r = run.data || stock
   return (
@@ -279,16 +299,50 @@ function Scenario({ stock, close }: { stock: Stock; close: () => void }) {
         </p>
       </div>
       <form
+        onChange={() => {
+          if (!run.isIdle) run.reset()
+        }}
+        onReset={() => {
+          run.reset()
+          change({})
+        }}
         onSubmit={(e) => {
           e.preventDefault()
           const form = new FormData(e.currentTarget)
           const next = Object.fromEntries(
-            inputs.map(([k]) => [k, Number(form.get(k)) / (k === 'service_level' ? 100 : 1)]),
+            [...inputs, ...adjustments].map(([k]) => [
+              k,
+              Number(form.get(k)) / (k === 'service_level' ? 100 : 1),
+            ]),
           )
           change(next)
           run.mutate(next)
         }}
       >
+        <fieldset disabled={run.isPending} className="what-controls">
+          <legend>What-if assumptions</legend>
+          <div className="form-grid">
+            {adjustments.map(([k, label, min, max, step]) => (
+              <label key={k}>
+                {label}
+                <input
+                  type="number"
+                  name={k}
+                  min={min}
+                  max={max}
+                  step={step}
+                  required
+                  defaultValue={0}
+                />
+              </label>
+            ))}
+          </div>
+          <small>
+            Demand change is independent of price. Sensitivity 0 keeps demand fixed when price
+            changes. At 1, a 10% price increase divides demand by 1.10. This is an assumption. Delay
+            adds to lead time, up to 90 days total.
+          </small>
+        </fieldset>
         <div className="form-grid">
           {inputs.map(([k, label, min, max, step]) => (
             <label key={k}>
@@ -300,20 +354,31 @@ function Scenario({ stock, close }: { stock: Stock; close: () => void }) {
                 max={max}
                 step={step}
                 required
+                disabled={run.isPending}
                 defaultValue={stock[k] * (k === 'service_level' ? 100 : 1)}
               />
             </label>
           ))}
         </div>
-        <button className="primary mt-4" disabled={run.isPending}>
-          {run.isPending ? 'Simulating…' : 'Run simulation'}
-        </button>
+        <div className="actions mt-4">
+          <button className="primary" disabled={run.isPending}>
+            {run.isPending ? 'Simulating…' : 'Run simulation'}
+          </button>
+          <button type="reset" disabled={run.isPending}>
+            Reset assumptions
+          </button>
+        </div>
       </form>
-      {run.error && <p className="error">{run.error.message}</p>}
+      {run.error && (
+        <p role="alert" className="error">
+          {run.error.message}
+        </p>
+      )}
+      {run.data && <ScenarioComparison result={run.data} />}
       <p>
         {run.data
           ? 'Scenario · ' +
-            scenario.lead_time +
+            run.data.lead_time +
             ' days lead time · ' +
             number(scenario.on_hand) +
             ' opening units'
@@ -355,7 +420,15 @@ function Scenario({ stock, close }: { stock: Stock; close: () => void }) {
                   minTickGap={18}
                 />
                 <YAxis {...chartAxis} />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
                 <Tooltip contentStyle={tip} />
+                <Line
+                  name="Original plan"
+                  dataKey="original"
+                  stroke="#0eb4a7"
+                  strokeDasharray="6 3"
+                  dot={false}
+                />
                 <Line
                   name="With order"
                   dataKey="units"
@@ -427,7 +500,7 @@ export function Inventory() {
           />
           <Card
             title="Replenishment plan"
-            sub="Open a scenario to change stock, lead time, service level or costs. Risk is a model estimate."
+            sub="Simulate price changes, demand shifts and supplier delays. Each comparison uses 90 days of stock and sales estimates."
           >
             <Table
               headers={[

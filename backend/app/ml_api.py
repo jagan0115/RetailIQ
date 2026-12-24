@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from .auth import admin_user, current_user
 from .db import get_db
+from .explanations import Explanation, explain
 from .forecast import (
     ALL, MIN_DAYS, forecast_payload, mutation_lock, run_dict, train, training_products,
 )
@@ -106,6 +107,21 @@ def get_forecast(
     return payload
 
 
+@router.get("/forecast/explanation", response_model=Explanation)
+def forecast_explanation(
+    run_id: str = Query(pattern=r"^[a-f0-9]{32}$"),
+    horizon: Horizon = Horizon.month,
+    db: Session = Depends(get_db),
+):
+    try:
+        result = explain(db, run_id, int(horizon))
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    if result is None:
+        raise HTTPException(404, "Forecast version unavailable. Refresh the forecast.")
+    return result
+
+
 @router.get("/models", response_model=TrainingHistory)
 def get_runs(db: Session = Depends(get_db)):
     stmt = select(ForecastRun).order_by(ForecastRun.trained_at.desc()).limit(100)
@@ -174,14 +190,37 @@ class Scenario(BaseModel):
     order_cost: float | None = Field(None, ge=0.0001, le=10_000_000)
     service_level: float | None = Field(None, gt=0.50, lt=1.0)
     on_hand: int | None = Field(None, ge=0, le=2_000_000_000)
+    price_change_pct: float = Field(0, ge=-80, le=200)
+    demand_change_pct: float = Field(0, ge=-100, le=300)
+    price_elasticity: float = Field(0, ge=0, le=3)
+    supplier_delay_days: int = Field(0, ge=0, le=89)
 
 
 class DailyStock(DailyUnits):
     without_order: float
+    original: float
     lost: float
 
 
+class Plan(BaseModel):
+    price: float | None
+    requested: float
+    sold: float
+    lost: float
+    order: int
+    risk: float
+    lead_days: int
+    revenue: float | None
+    gross_profit: float | None
+    holding: float
+    ordering: float
+    contribution: float | None
+
+
 class Simulation(InventoryRow):
+    baseline: Plan
+    scenario: Plan
+    demand_factor: float
     simulation: list[DailyStock]
     lost_units: float
     lost_without_order: float
@@ -211,7 +250,10 @@ def get_inventory(
 @router.post("/inventory/simulate", response_model=Simulation)
 def simulate_inventory(scenario: Scenario, db: Session = Depends(get_db)):
     inputs = scenario.model_dump(exclude_none=True, exclude={"product_id"})
-    rows = inventory_report(db, scenario.product_id, inputs)
+    try:
+        rows = inventory_report(db, scenario.product_id, inputs)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
     if not rows:
         raise HTTPException(404, "Unknown inventory item.")
     return rows[0]

@@ -8,7 +8,9 @@ Choose the two or three bullets most relevant to the role.
 - Developed a React and FastAPI analytics dashboard with country, product and date filters, role-based access, and CSV, Excel and PDF exports for five report families.
 - Compared five daily forecasting families using expanding-window validation. The selected Random Forest achieved 23.84% WAPE on a 28-day aggregate holdout versus 28.56% for a weekly seasonal baseline.
 - Segmented 4,334 identified buyers using scaled RFM features and K-Means, and implemented monthly retention cohorts, pairwise Apriori rules and anomaly review.
-- Built an inventory simulator using forecast demand, lead time, service level and simulated costs to compare reorder quantities, safety stock and projected shortages.
+- Built a 90-day SKU simulator to compare how price, demand and delivery assumptions affect reorder quantities, shortages and estimated contribution under simulated stock and costs.
+- Implemented SHAP explanations for Random Forest and XGBoost across 13 time-series inputs. Verified 270 daily attributions against three UCI forecast series and tested the forest algorithm against an exhaustive reference.
+- Explained revenue and unit-sales changes through order volume and basket size and compared buyer retention across consecutive cohorts.
 - Prepared nine reconciled Power BI extracts with DAX measures, Power Query transformations and SQL reporting views for sales, customers and supply planning.
 
 ## How to substantiate the claims
